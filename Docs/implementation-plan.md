@@ -2,7 +2,7 @@
 
 > Requirements: [problemStatement.md](problemStatement.md). Design: [architecture.md](architecture.md)
 > Scope: Google Play reviews only. App Store reviews are deferred.
-> Status on 2026-12-13: the code is finished, works with [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), and passes 165 tests. The note for 2026-W50 was added to the Google Doc and sent by email through the MCP server. Deployment waits for room on the Railway plan and a GitHub repository.
+> Status on 2026-12-13: the code is finished, works with [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), and passes 165 tests. The note for 2026-W50 was added to the Google Doc and sent by email through the MCP server. The code is on GitHub. Deployment waits for room on the Railway plan.
 
 ## 1. Plan at a glance
 
@@ -15,13 +15,13 @@
 | [5. Delivery through MCP](#phase-5-delivery-through-mcp) | The note can reach Google Docs and Gmail | Done | None |
 | [6. Weekly automation](#phase-6-weekly-automation) | The job runs weekly, unattended | Done | Login status, scheduling |
 | [7. Live check and handover](#phase-7-live-check-and-handover) | One real delivery, checked by a person | Delivered once | Your look at the Doc and email, one draft run |
-| [8. Deployment](#phase-8-deployment) | The weekly job runs on Railway | Done, not yet built on Railway | Railway plan, GitHub repository |
+| [8. Deployment](#phase-8-deployment) | The weekly job runs on Railway | Done, not yet running on Railway | Room on the Railway plan |
 
 ```mermaid
 flowchart LR
     P1["1. Foundation"] --> P2["2. Import"] --> P3["3. Themes"] --> P4["4. Note"] --> P5["5. Delivery"] --> P6["6. Automation"] --> P7["7. Live check"] --> P8["8. Deployment"]
     K(["Groq key and approved themes"]) -.-> P3
-    R(["Railway plan, GitHub repository"]) -.-> P8
+    R(["Railway plan"]) -.-> P8
 ```
 
 ### Rules for every phase
@@ -46,7 +46,7 @@ These need a person, not code. `python -m pulse check` shows which are missing.
 | `PULSE_EMAIL_TO` in `.env` (**D3**) | Phase 7 | Done |
 | `PULSE_DOC_ID` in `.env` | Phase 7 | Done |
 | Make room on Railway: the free plan has reached its limit | Phase 8 | **Open** |
-| Create an empty GitHub repository `Groww-Review-Pulse` | Phase 8 | **Open** |
+| Create an empty GitHub repository `Groww-Review-Pulse` | Phase 8 | Done |
 | **D4:** confirm a Play Store-only submission is acceptable | Submission | Open |
 
 ---
@@ -436,13 +436,13 @@ No tool can test the Google login without writing something. `check` therefore c
 
 | # | Task | File | Status |
 | --- | --- | --- | --- |
-| 8.1 | One image with the agent and the MCP server, at the fixed commit | `Dockerfile` | Written. Not built yet, as Docker is not installed here. |
+| 8.1 | One image with the agent and the MCP server, at the fixed commit | `Dockerfile` | Done. GitHub builds it on every push. |
 | 8.2 | Schedule, volume and variable names as code | `.railway/railway.ts` | Written. Not applied yet. |
-| 8.3 | Run the tests and build the image on every push | `.github/workflows/ci.yml` | Written |
+| 8.3 | Run the tests and build the image on every push | `.github/workflows/ci.yml` | Done. The first run passed. |
 | 8.4 | Pass the Google login from Railway variables to the server | `pulse/publish.py` | Done |
 | 8.5 | Commit the project to a local Git repository, without secrets or review data | none | Done |
 | 8.6 | **Manual:** make room on Railway. Creating the project failed with "Free plan resource provision limit exceeded". | none | Open |
-| 8.7 | **Manual:** create the GitHub repository, then push | none | Open |
+| 8.7 | **Manual:** create the GitHub repository, then push | none | Done: [Groww-Review-Pulse](https://github.com/sarveshnigalye/Groww-Review-Pulse), public |
 | 8.8 | Create the Railway project, set the variables and upload `pulse.db` (steps in the README) | none | Open |
 | 8.9 | Trigger one run and read its log | none | Open |
 
@@ -455,7 +455,7 @@ No tool can test the Google login without writing something. `check` therefore c
 
 **Exit criteria**
 
-- [ ] The image builds
+- [x] The image builds
 - [ ] One run on Railway finishes and adds one entry and one draft
 - [ ] A second run in the same week changes nothing
 
