@@ -1,0 +1,24 @@
+# Relative paths are resolved from the project root.
+window_weeks: 12              # 8 to 12
+min_reviews: 100
+max_words: 250
+stale_after_days: 14
+min_span_weeks: 8
+
+play_store:
+  import_dir: data/imports/play_store
+  # Column names in the export. Only rating, text and date are required.
+  columns: { id: reviewId, rating: score, text: content, date: at, version: reviewCreatedVersion }
+  date_format: null           # e.g. "%d/%m/%Y"; null means ISO 8601
+  utc_offset: "+05:30"        # applied to dates that carry no timezone
+
+llm:
+  model: openai/gpt-oss-120b
+  batch_size: 20
+  tokens_per_minute: 8000
+  max_repairs: 2
+
+mcp:
+  command: node
+  args: ["dist/index.js"]
+  cwd: "../mcp-server-4"      # the server reads its own .env and tokens.json here

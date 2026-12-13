@@ -1,0 +1,12 @@
+.env
+.env.*
+data/
+.venv/
+.git/
+.github/
+.railway/
+.vscode/
+.pytest_cache/
+**/__pycache__/
+node_modules/
+Docs/

@@ -1,0 +1,25 @@
+# Proposed themes, based on 1,129 Play Store reviews from 20 Sep to 11 Dec 2026.
+# Edit names and definitions, remove or merge themes (3 to 5), then set approved to
+# true. Any later edit causes reviews to be classified again.
+approved: true
+themes:
+- id: trading_reliability
+  name: Trading and app reliability
+  definition: The app or an order not working as it should, such as stop-loss not triggering, orders or exits
+    failing, hanging, lag, crashes, wrong prices or balances, login and OTP failures, or breakage after an update.
+- id: features_charts
+  name: Features and charts
+  definition: Requests for something new or the return of something removed, such as chart tools, indicators,
+    alerts, portfolio details or screen layout. Existing things that are broken belong to reliability.
+- id: ease_of_use
+  name: Ease of use
+  definition: Praise or criticism of how simple the app is to learn and use, including for beginners. Praise that
+    gives no reason is unclassified.
+- id: charges_money
+  name: Charges and money transfers
+  definition: Brokerage, fees and unexplained deductions, and deposits, withdrawals, refunds or blocked IPO money.
+    Trading losses caused by a fault belong to reliability.
+- id: support_accounts
+  name: Support and account service
+  definition: Contact with customer support, and account matters such as KYC, activation, closure, bank or contact
+    details, privacy and spam calls. If support is mentioned only as an aside, use the theme of the original problem.

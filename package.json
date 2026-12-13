@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Only for .railway/railway.ts. The project itself is Python.",
+  "devDependencies": {
+    "railway": "^3.17.0"
+  }
+}
