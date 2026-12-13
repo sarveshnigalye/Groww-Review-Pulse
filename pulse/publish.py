@@ -47,6 +47,7 @@ _NOT_WRITTEN = {
     "DOC_PERMISSION_DENIED", "GOOGLE_RATE_LIMITED",
 }
 _TIMEOUT_SECONDS = 60.0
+_SERVER_HELP = "Check that mcp-server-4 is built and that its .env file holds the Google client ID and secret."
 
 
 class DeliveryError(Exception):
@@ -125,7 +126,7 @@ async def check_server(connect: Callable[[], Client]) -> None:
         async with connect() as client:
             names = {tool.name for tool in (await client.list_tools()).tools}
     except Exception as exc:
-        raise DeliveryError(f"The MCP server could not be used ({type(exc).__name__}).") from exc
+        raise DeliveryError(f"The MCP server could not be used ({type(exc).__name__}). {_SERVER_HELP}") from exc
     _require_tools(names)
 
 
@@ -192,7 +193,7 @@ async def deliver(
             if run.status in ("doc_pending", "draft_pending"):
                 failure = DeliveryUnknown(_resolve_help(run))
             else:
-                failure = DeliveryError(f"The MCP server could not be used ({type(exc).__name__}).")
+                failure = DeliveryError(f"The MCP server could not be used ({type(exc).__name__}). {_SERVER_HELP}")
     if failure:
         raise failure
     return run
