@@ -35,16 +35,26 @@ def test_sample_export_end_to_end(tmp_path, source, store, caplog):
     first = import_reviews(source, store, 12, NOW)
     assert (first.coverage.in_window, first.coverage.rejected) == (150, 3)
     assert first.coverage.oldest == utc(2026, 9, 21, 3, 30)  # 09:00 in India
-    assert first.filtered == {"too_short": 55, "emoji": 10, "not_english": 10}
-    assert first.saved == (75, 0, 0)
+    assert first.filtered == {"too_short": 55, "emoji": 10, "not_english": 10, "repeated_text": 63}
+    assert first.saved == (12, 0, 0)
     assert list(tmp_path.iterdir()) == []  # the raw file is gone
 
     shutil.copy(FIXTURES / "play_store_sample.csv", tmp_path)
-    assert import_reviews(source, store, 12, NOW).saved == (0, 0, 75)
+    assert import_reviews(source, store, 12, NOW).saved == (0, 0, 12)
     stored = "".join(r.model_dump_json() for r in store.get_reviews(SINCE, NOW))
     for text in (stored, caplog.text):
         assert "Invented Person" not in text
         assert "9876543210" not in text
+
+
+def test_copied_text_counts_once_but_an_edited_rating_is_kept(tmp_path, source, store):
+    text = "Stop loss did not trigger even after the price crossed my limit today"
+    write_jsonl(tmp_path, GOOD | {"content": text}, GOOD | {"reviewId": "b", "content": text.upper()})
+    assert import_reviews(source, store, 12, NOW).saved == (1, 0, 0)
+    write_jsonl(tmp_path, GOOD | {"content": text, "score": 1}, GOOD | {"reviewId": "c", "content": text})
+    second = import_reviews(source, store, 12, NOW)
+    assert second.saved == (0, 1, 0)
+    assert second.filtered == {"repeated_text": 1}
 
 
 def test_jsonl_with_bad_lines_and_old_reviews(tmp_path, source):

@@ -16,6 +16,7 @@ MIN_WORDS = 9  # "more than 8 words"
 TOO_SHORT = "too_short"
 EMOJI = "emoji"
 NOT_ENGLISH = "not_english"
+REPEATED = "repeated_text"  # decided in pipeline.py, which sees all reviews
 
 _EMOJI = re.compile(
     r"[\U0001f000-\U0001faff\u2600-\u27bf\u2300-\u23ff\u2b00-\u2bff\u3030\u303d\ufe0f\u20e3]"

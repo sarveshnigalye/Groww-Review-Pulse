@@ -146,7 +146,7 @@ All start with `.venv\Scripts\python.exe -m pulse`.
 
 ## Which reviews are used
 
-Only English reviews of more than 8 words, without emoji, from the last 12 weeks. Hinglish is treated as non-English.
+Only English reviews of more than 8 words, without emoji, from the last 12 weeks. Hinglish is treated as non-English. The same text posted several times counts once.
 
 **The note does not show Groww's overall rating.** Most Play Store reviews are a few words with 5 stars, and those are left out. The remaining detailed reviews are much more critical: in December 2026 they averaged 2.9 stars, compared with 4.4 for all reviews in the export.
 

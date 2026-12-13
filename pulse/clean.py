@@ -44,11 +44,14 @@ _PII_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("USERNAME", re.compile(r"(?<![\w@])@(?!groww)[a-z_][\w.]*\w", _FLAGS)),
     ("NAME", re.compile(r"(?<=\bmy name is )(?!not\b)[^\W\d_]+(?:\s+(?-i:[A-Z])[^\W\d_]+){0,2}", _FLAGS)),
     ("DEVICE_ID", re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", _FLAGS)),
+    ("DEVICE_ID", re.compile(r"\b[0-9a-f]{2}(?:([:-])[0-9a-f]{2})(?:\1[0-9a-f]{2}){4}\b", _FLAGS)),  # MAC
+    ("IP_ADDRESS", re.compile(r"(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.]*\d)")),
+    ("CARD", re.compile(r"(?<!\d)(?!(?:(?:19|20)\d\d[\s-]){3})\d{4}([\s-])\d{4}\1\d{4}\1\d{4}(?!\d)")),
     ("PAN", re.compile(r"\b[a-z]{5}\d{4}[a-z]\b", _FLAGS)),
     ("ACCOUNT", re.compile(
         r"\b(?:a/?c|acct?|account)\s*(?:no|number|num)\b\.?\s*(?:is\b)?[\s:#-]*\d[\d\s-]{3,20}\d", _FLAGS)),
     ("ID", re.compile(
-        rf"\b{_ID_LABEL}[\s_-]*(?:id|no|number|num)\b\.?\s*(?:is\b)?[\s:#=-]*{_ID_VALUE}", _FLAGS)),
+        rf"\b{_ID_LABEL}[\s_-]*(?:id|no|number|num|code)\b\.?\s*(?:is\b)?[\s:#=-]*{_ID_VALUE}", _FLAGS)),
     ("ID", re.compile(rf"\b(?:utr|imei|ucc|uid)\b(?:\s*(?:no|number))?\.?\s*(?:is\b)?[\s:#=-]*{_ID_VALUE}", _FLAGS)),
     # 4-4-4 digits, but not three years in a row such as "2023 2024 2025".
     ("AADHAAR", re.compile(

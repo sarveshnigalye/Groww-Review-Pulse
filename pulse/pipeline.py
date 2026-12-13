@@ -9,13 +9,14 @@ from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from pulse.filters import rejection_reason
+from pulse.clean import clean_text
+from pulse.filters import REPEATED, rejection_reason
 from pulse.models import Coverage, PulseNote, Run
 from pulse.note import Evidence, collect_evidence, render_note, request_note
 from pulse.rank import TOP_THEMES, Ranking, rank_themes
 from pulse.settings import Settings
 from pulse.sources.base import ReviewSource
-from pulse.store import AddResult, Store
+from pulse.store import AddResult, Store, make_review_key
 from pulse.themes import JSONClient, ThemeSet, classify_reviews, prompt_version
 from pulse.validate import (
     check_content, check_text, count_note_words, coverage_warnings, parse_note,
@@ -66,11 +67,18 @@ def import_reviews(
     source: ReviewSource, store: Store, window_weeks: int, now: datetime | None = None
 ) -> ImportSummary:
     """Read, filter, clean and save. The raw file is removed only once that has worked."""
-    result = source.fetch(window_start(window_weeks, now))
+    since = window_start(window_weeks, now)
+    result = source.fetch(since)
     filtered: Counter[str] = Counter()
     kept = []
+    # The same text posted as several reviews counts once, so copies cannot inflate a theme.
+    seen = {r.text.lower(): r.review_key for r in store.get_reviews(since, now or datetime.now(timezone.utc))}
     for review in result.reviews:
         reason = rejection_reason(review.text)
+        if not reason:
+            key = make_review_key(review)
+            if seen.setdefault(clean_text(review.text).text.lower(), key) != key:
+                reason = REPEATED
         if reason:
             filtered[reason] += 1
         else:

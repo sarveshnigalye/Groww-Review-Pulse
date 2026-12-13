@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 RETENTION_BUFFER_WEEKS = 4
 
-_VERSION = re.compile(r"\d{1,4}(?:\.\d{1,6}){1,3}")  # anything else in that column is dropped
+_VERSION = re.compile(r"\d{1,4}(?:\.\d{1,6}){1,2}")  # anything else in that column is dropped
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (

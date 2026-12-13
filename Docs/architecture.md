@@ -526,7 +526,8 @@ Automated tests use no network and no real Google account.
 | Existing code | Decision |
 | --- | --- |
 | `MCP Server/` | **Not used.** Replaced by `mcp-server-4`, which has a draft tool and structured errors |
-| `AI Agent/src/cleaner.py`: PII patterns | **Adapt**, adding Aadhaar, account number, and UPI patterns |
+| `AI Agent/src/cleaner.py`: PII patterns | **Adapted**, adding Aadhaar, account, card, and UPI numbers, names, and IP addresses |
+| `AI Agent/src/cleaner.py`: removal of repeated reviews | **Adopted** in `pulse/pipeline.py` |
 | `AI Agent/src/cleaner.py`: language and length filters | **Rewritten.** The rules are similar, but the old Hinglish word list contains the English word "the", so it also drops ordinary English reviews |
 | `AI Agent/src/review_exporter.py` | **Do not reuse by default.** It uses the scraper described in section 3.1 and saves usernames to disk |
 | `AI Agent/src/clustering.py`, `embedder.py` | **Replace** with classification (section 5.2) |

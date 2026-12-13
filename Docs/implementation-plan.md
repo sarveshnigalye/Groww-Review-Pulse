@@ -2,7 +2,7 @@
 
 > Requirements: [problemStatement.md](problemStatement.md). Design: [architecture.md](architecture.md)
 > Scope: Google Play reviews only. App Store reviews are deferred.
-> Status on 2026-12-13: the code is finished, works with [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), and passes 159 tests. Delivery waits for a Google login and a document ID. Deployment waits for room on the Railway plan and a GitHub repository.
+> Status on 2026-12-13: the code is finished, works with [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), and passes 165 tests. Delivery waits for a Google login and a document ID. Deployment waits for room on the Railway plan and a GitHub repository.
 
 ## 1. Plan at a glance
 
@@ -64,7 +64,7 @@ These need a person, not code. `python -m pulse check` shows which are missing.
 | 1.4 | Define the data contracts: `Review`, `Classification`, `PulseNote`, `SourceResult` | `pulse/models.py` |
 | 1.5 | Create the SQLite tables and access functions | `pulse/store.py` |
 | 1.6 | Clean text: strip HTML, normalise Unicode, keep the wording unchanged | `pulse/clean.py` |
-| 1.7 | Redact email, phone, PAN, Aadhaar, account number, UPI ID, and URL patterns, and set `has_redaction` | `pulse/clean.py` |
+| 1.7 | Redact email, phone, PAN, Aadhaar, account number, card number, UPI ID, device ID, IP address, and URL patterns, and set `has_redaction` | `pulse/clean.py` |
 | 1.8 | Set up logging that records counts and keys, never review text | `pulse/__main__.py` |
 
 `pulse/settings.py` is a small addition to the structure in the architecture document.
@@ -94,7 +94,7 @@ These need a person, not code. `python -m pulse check` shows which are missing.
 | 2.2 | Read CSV and JSONL with configurable column names; accept a missing title | `pulse/sources/file_import.py` |
 | 2.3 | Drop author fields while parsing, before anything is stored or logged | `pulse/sources/file_import.py` |
 | 2.4 | Parse ISO dates, or one configured format, and convert to UTC | `pulse/sources/file_import.py` |
-| 2.5 | **Keep only English reviews of more than 8 words, without emoji.** Hinglish counts as non-English. | `pulse/filters.py` |
+| 2.5 | **Keep only English reviews of more than 8 words, without emoji.** Hinglish counts as non-English. The same text posted as several reviews is kept once. | `pulse/filters.py`, `pulse/pipeline.py` |
 | 2.6 | Build the review key from the store review ID, or from a content hash if there is none | `pulse/store.py` |
 | 2.7 | Record counts: in the window, older, unreadable, and dropped by each filter | `pulse/pipeline.py` |
 | 2.8 | Delete the import file after a successful load; keep it if loading fails | `pulse/sources/file_import.py` |
@@ -345,7 +345,7 @@ Error codes for task 5.9:
 
 **Exit criteria for 5B**
 
-- [x] All project tests pass with the new tool names and replies (159 tests)
+- [x] All project tests pass with the new tool names and replies (165 tests)
 - [ ] `python -m pulse check` says OK for the MCP server, using the real `mcp-server-4`. It needs the client ID in task 5.4 to start.
 - [x] Running again in the same week changes nothing (tested with a fake server)
 - [x] If the document step fails, the run stops and creates no draft (tested with a fake server)
