@@ -62,9 +62,9 @@ flowchart TD
 
     LLM["LLM API (Groq)"]
 
-    subgraph MCP["google-workspace-mcp (separate process)"]
-        T1["append_to_google_doc"]
-        T2["create_gmail_draft"]
+    subgraph MCP["mcp-server-4 (separate process)"]
+        T1["google_docs_append_content"]
+        T2["gmail_create_draft"]
     end
 
     PS --> IMP
@@ -89,11 +89,12 @@ flowchart TD
 | --- | --- | --- |
 | Language | Python 3.15 in a project `.venv` | Matches the workspace setup |
 | LLM | Groq, `openai/gpt-oss-120b` | Already used in Milestone 2; supports strict JSON-schema output |
-| MCP client | `mcp` SDK 2.x | Same SDK as the existing server |
+| MCP client | `mcp` SDK 2.x | Official Python SDK |
+| MCP server | `mcp-server-4`, Node.js | Offers append and draft tools, and owns the Google login |
 | Storage | SQLite (standard library) | One local file covers deduplication, caching, and the run ledger |
 | Validation | `pydantic` 2 | Typed contracts between stages |
 | Retries | `tenacity` | Backoff for LLM calls |
-| Scheduling | Windows Task Scheduler | The MCP server and its Google token live on this machine |
+| Scheduling | Railway cron job, or Windows Task Scheduler | Railway matches Milestone 2; use only one of them |
 
 No embedding model, vector database, or web UI is needed.
 
@@ -267,24 +268,20 @@ Approximate word budget: header 20, themes 70, quotes 80, actions 65, footer 15.
 
 ### 7.1 Server
 
-The pipeline is an MCP **client**. It starts the existing [google-workspace-mcp](<../../MCP Server/README.md>) server as a separate process over stdio. That server owns the Google login and API calls, and this project only calls its tools.
+The pipeline is an MCP **client**. It starts [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), a Node.js server, as a separate process over stdio. That server owns the Google login and API calls, and this project only calls its tools.
 
-| Tool | Status | Use |
-| --- | --- | --- |
-| `append_to_google_doc(document_id, content)` | Exists | Add this week's note to the pulse document |
-| `create_gmail_draft(to, subject, body)` | Added for this project | Create the draft |
-| `send_gmail(to, subject, body)` | Exists | **Never used** |
+| Tool | Use |
+| --- | --- |
+| `google_docs_append_content(documentId, content)` | Add this week's note to the pulse document |
+| `gmail_create_draft(to, subject, body)` | Create the draft |
+| `gmail_send_email(to, subject, body)` | Only when a person runs `run --send` |
 
-### 7.2 Change made to the MCP server
+### 7.2 Using the server safely
 
-The server could **send** email but not create a draft, and the brief requires a draft. Steps 1, 2 and 4 are done. Step 3 needs a person, and **none of the server's tools work until it is done**:
-
-1. Add `create_gmail_draft` with the same input checks as `send_gmail`, calling `users.drafts.create`.
-2. Add the `https://www.googleapis.com/auth/gmail.compose` scope in `src/auth.py`.
-3. Run `python -m src.auth` once to log in again, because the saved token lacks the new scope.
-4. Add tests for the tool, matching the existing suite.
-
-`gmail.compose` also allows sending, as Gmail has no draft-only write scope. The safeguard is therefore in the client: an allowlist containing only `append_to_google_doc` and `create_gmail_draft`. Any other tool name raises an error before reaching the server.
+- **Fixed version.** It is someone else's code with access to Gmail and Docs, so the project uses commit `203fa75`, which was read before use. Read the changes before moving to a newer one.
+- **stdio only.** Its HTTP mode does not check who is calling. On Railway the server therefore runs inside the agent's container and has no public address.
+- **Sending.** The `gmail.compose` permission also allows sending, as Gmail has no draft-only write scope. The safeguard is in the client: an allowlist with only the append and draft tools. Any other tool raises an error before reaching the server. `run --send` swaps the draft tool for the send tool for that run only; scheduled runs never use it.
+- **Login.** On this computer the server reads its own `.env` and `tokens.json`. On Railway the login comes from sealed variables, which `pulse/publish.py` hands to the server without using them.
 
 ### 7.3 Document strategy
 
@@ -306,12 +303,12 @@ sequenceDiagram
         P->>M: Start process, list tools
         P->>P: Check both required tools exist
         P->>L: Mark doc_pending
-        P->>M: append_to_google_doc
+        P->>M: google_docs_append_content
         M->>G: Docs API
         M-->>P: Result text
         P->>L: Mark doc_done
         P->>L: Mark draft_pending
-        P->>M: create_gmail_draft (note and doc link)
+        P->>M: gmail_create_draft (note and doc link)
         M->>G: Gmail API
         M-->>P: Result text
         P->>L: Mark draft_done
@@ -320,25 +317,15 @@ sequenceDiagram
 
 ### 7.5 Client wrapper
 
-The existing tools report failures as ordinary text, such as `"Permission denied for Google Doc..."`, and do not set the MCP error flag. Checking only `is_error` would record a failed delivery as a success, so the wrapper also requires the expected success text:
+Every tool replies with JSON: `ok`, `action`, and either `status` or `error.code`. `call_tool` in `pulse/publish.py` sorts replies into three groups:
 
-This is a shortened version of `call_tool` in `pulse/publish.py`, which also separates failures that wrote nothing from those that may have:
+| Reply | Meaning | Response |
+| --- | --- | --- |
+| `ok: true` with the expected `status` | Written | Continue |
+| An error that proves nothing was written, such as `DOC_NOT_FOUND` or `GOOGLE_AUTH_REQUIRED` | Not written | Stop; running again is safe |
+| Anything else: `DOC_APPEND_FAILED`, `GOOGLE_API_UNAVAILABLE`, an unknown code, a lost reply | Uncertain | Stop; a person checks and runs `resolve` |
 
-```python
-ALLOWED = {
-    "append_to_google_doc": "Content successfully appended",
-    "create_gmail_draft": "Draft successfully created",
-}
-
-async def call(client: Client, tool: str, args: dict) -> str:
-    if tool not in ALLOWED:
-        raise ToolNotAllowed(tool)
-    result = await client.call_tool(tool, args)
-    text = "".join(c.text for c in result.content if c.type == "text")
-    if result.is_error or not text.startswith(ALLOWED[tool]):
-        raise DeliveryError(tool, text)
-    return text
-```
+The server's `retryable` flag is ignored. It is also set after Google server errors, when the write may already have happened.
 
 ### 7.6 Alternative: Google's hosted MCP servers
 
@@ -352,7 +339,7 @@ Google also publishes official remote servers. They are a good second option bec
 
 Their `/mcp/v1self` endpoints leave out `send_message`, which is a stronger safeguard than a client allowlist. The cost is extra setup: a Google Cloud OAuth client, the MCP services enabled, and OAuth handling in the Python client for unattended runs.
 
-**Recommendation:** start with the existing local server, since it is built and needs one new tool. Delivery sits behind a `PulsePublisher` interface, so switching later does not affect the rest of the pipeline.
+**Recommendation:** stay with `mcp-server-4`, which already offers both tools. All delivery code is in `pulse/publish.py`, so switching later does not affect the rest of the pipeline.
 
 ## 8. Data model
 
@@ -407,8 +394,8 @@ Each run also writes `data/runs/<iso_week>/` with the rendered note, the validat
 | PII inside review text | Pattern redaction (email, phone, PAN, Aadhaar, account and ticket numbers, UPI IDs, usernames, URLs, and "my name is ...") runs before storage and before any LLM call. |
 | PII that patterns miss, such as names | The classifier flags it and flagged reviews cannot be quoted. A person also reads the draft before sending. |
 | Instructions hidden in reviews | The LLM has no tools, its output is schema-bound, and reviews are passed as delimited data. |
-| Accidental sending | `send_gmail` is not on the allowlist, and recipients come only from configuration. |
-| Secrets | The LLM key is in a git-ignored `.env`. Google credentials stay in the MCP server's folder and are never read here. |
+| Accidental sending | `gmail_send_email` is not on the allowlist unless a person runs `run --send`, and the recipient comes only from configuration. |
+| Secrets | The LLM key is in a git-ignored `.env`. Google credentials stay in the MCP server's folder, or in sealed Railway variables. |
 | Imported files | Raw exports may contain usernames, so `data/` is git-ignored and an import file is deleted after it loads successfully. |
 | Retention | Reviews older than the window plus 4 weeks are deleted. |
 
@@ -493,8 +480,9 @@ llm:
   max_repairs: 2
 
 mcp:
-  command: python             # interpreter that has the server's packages
-  args: ["../MCP Server/src/server.py"]
+  command: node
+  args: ["dist/index.js"]
+  cwd: "../mcp-server-4"      # the server reads its own .env and tokens.json here
 ```
 
 `.env` holds `GROQ_API_KEY`, `PULSE_DOC_ID`, and `PULSE_EMAIL_TO`.
@@ -509,12 +497,15 @@ mcp:
 | `python -m pulse classify` | Sort reviews into themes and print the ranking |
 | `python -m pulse run --dry-run` | Everything except delivery; prints the note and saves it for the next `run` |
 | `python -m pulse run` | Full run for the current week |
+| `python -m pulse run --send` | The same, but sends the email instead of saving a draft |
 | `python -m pulse status` | Show recent runs and coverage |
 | `python -m pulse resolve <week> <doc\|draft> <done\|not-done>` | Settle an interrupted delivery after a manual check |
 
-**Schedule:** Windows Task Scheduler, Mondays at 09:00, using the project's `.venv\Scripts\python.exe`, with "run as soon as possible after a missed start" enabled. The process exits non-zero on failure so the task history shows it.
+**Schedule on Railway:** a cron service with no public address, Mondays at 03:30 UTC (09:00 in India), built from the `Dockerfile`. The database is on a volume at `/srv/pulse/data`. Failed runs are not restarted, because an uncertain delivery must be checked by a person. The setup is in `.railway/railway.ts`.
 
-A week that has already been drafted is skipped, so running the command twice is safe.
+**Schedule on this computer instead:** Windows Task Scheduler, Mondays at 09:00, using the project's `.venv\Scripts\python.exe`, with "run as soon as possible after a missed start" enabled. The process exits non-zero on failure so the task history shows it.
+
+A week that has already been drafted is skipped, so running the command twice is safe. This holds per database: never schedule both, as each has its own run ledger.
 
 ## 13. Testing
 
@@ -522,7 +513,7 @@ A week that has already been drafted is skipped, so running the command twice is
 | --- | --- |
 | Unit | CSV and JSONL parsing, column mapping, missing or malformed fields, redaction patterns, ranking, word count, every validation rule |
 | Contract | LLM responses that are incomplete, misquoted, or over length trigger repair and then stop |
-| MCP | An in-memory fake server: success, error reported as plain text, missing tool, connection lost mid-write, blocked `send_gmail` |
+| MCP | An in-memory fake server: success, every error group, replies without structure, missing tool, connection lost mid-write, blocked `gmail_send_email` |
 | Idempotency | Running the same week twice makes exactly one append and one draft |
 | Privacy | Reviews seeded with fake PII; none may appear in the database, LLM requests, logs, or note |
 | Quality | 100 hand-labelled reviews. Target: 85% agreement on theme |
@@ -534,7 +525,7 @@ Automated tests use no network and no real Google account.
 
 | Existing code | Decision |
 | --- | --- |
-| `MCP Server/` | **Used**, with the draft tool from section 7.2 added |
+| `MCP Server/` | **Not used.** Replaced by `mcp-server-4`, which has a draft tool and structured errors |
 | `AI Agent/src/cleaner.py`: PII patterns | **Adapt**, adding Aadhaar, account number, and UPI patterns |
 | `AI Agent/src/cleaner.py`: language and length filters | **Rewritten.** The rules are similar, but the old Hinglish word list contains the English word "the", so it also drops ordinary English reviews |
 | `AI Agent/src/review_exporter.py` | **Do not reuse by default.** It uses the scraper described in section 3.1 and saves usernames to disk |
@@ -551,7 +542,7 @@ The earlier prototype has no delivery step.
 | 2. Source | Play Store file import | An export loads, and re-running adds no duplicates |
 | 3. Themes | Discovery, classification, ranking | 85% agreement on the hand-labelled set |
 | 4. Note | Writing, rendering, validation, repair | A dry run produces a compliant note |
-| 5. Delivery | New MCP draft tool, publisher, ledger | Every delivery case passes against a fake server |
+| 5. Delivery | MCP server set up, publisher, ledger | Every delivery case passes against a fake server |
 | 6. Automation | Readiness check, logs, scheduled task | An unattended weekly run succeeds |
 | 7. Live check | README, first real delivery | One doc entry and one draft, checked by a person |
 
@@ -580,7 +571,7 @@ Phases 1 to 4 need no Google access.
 | # | Decision | Recommendation | Needed by |
 | --- | --- | --- | --- |
 | D1 | Is the GitHub export an acceptable source? | It is public and was checked against two others, but it has no licence and was most likely collected with a scraper. Confirm with the course; any other CSV or JSONL export can replace it. | Submission |
-| D2 | Does the existing local MCP server satisfy "no bespoke OAuth client"? | Likely yes, since the pulse project itself calls only MCP tools. If the course expects third-party servers, use section 7.6. | Phase 5 |
+| D2 | Which MCP server is used? | **Settled:** `mcp-server-4`, a third-party server. The pulse project itself calls only MCP tools. | Phase 5 |
 | D3 | Who receives the draft? | Your own address first, then a team alias once the notes are trusted. | Phase 5 |
 | D4 | Is a Play Store-only submission acceptable? | App Store is deferred for now. Confirm with the course, or add it before final submission, because the original brief names both stores. | Final submission |
 
