@@ -11,7 +11,7 @@
 | [1. Foundation](#phase-1-foundation) | Reviews can be cleaned, redacted, and stored | Done | None |
 | [2. Review import](#phase-2-review-import) | A Play Store export loads without duplicates | Done | None |
 | [3. Themes](#phase-3-themes) | Every review has a theme; the top 3 are ranked | Done | Hand labels |
-| [4. Note and validation](#phase-4-note-and-validation) | A dry run prints a compliant note | Done | First real dry run |
+| [4. Note and validation](#phase-4-note-and-validation) | A dry run prints a compliant note | Done | Your read-through |
 | [5. Delivery through MCP](#phase-5-delivery-through-mcp) | The note can reach Google Docs and Gmail Drafts | Done | Google login |
 | [6. Weekly automation](#phase-6-weekly-automation) | The job runs weekly, unattended | Done | Login status, scheduling |
 | [7. Live check and handover](#phase-7-live-check-and-handover) | One real delivery, checked by a person | README done | Document ID, live run |
@@ -200,7 +200,7 @@ python tests/eval_themes.py score
 
 - [x] `themes.yaml` is approved and holds 3 to 5 themes
 - [ ] At least 85% agreement with the hand labels
-- [ ] `unclassified` is 25% or less. Praise without a reason belongs there, so check this number first.
+- [x] `unclassified` is 25% or less: 18% (205 of 1,129). Praise without a reason belongs there, so check this number first.
 - [x] A second run makes no LLM calls for reviews already classified (tested with a fake LLM)
 
 **If agreement is below 85%:** read the disagreements that `score` prints. Change the theme definitions first and the prompt second.
@@ -231,8 +231,8 @@ python tests/eval_themes.py score
 
 **Exit criteria**
 
-- [ ] A dry run on real data produces a note that passes every check
-- [ ] All 3 quotes can be traced to stored reviews through the evidence list
+- [x] A dry run on real data produces a note that passes every check (2026-W50, first attempt)
+- [x] All 3 quotes can be traced to stored reviews through the evidence list
 - [x] A deliberately broken note is blocked after two repairs
 - [ ] **Manual read-through:** the note makes sense in under two minutes, and each action follows from its theme
 
@@ -467,7 +467,7 @@ No tool can test the Google login without writing something. `check` therefore c
 | Milestone | After | What can be shown | Status |
 | --- | --- | --- | --- |
 | **M1: Data** | Phase 2 | An export loaded and cleaned, with no personal data | Reached |
-| **M2: Insight** | Phase 4 | A complete, validated weekly note | First real note in progress |
+| **M2: Insight** | Phase 4 | A complete, validated weekly note | Reached: the note for 2026-W50 |
 | **M3: Delivery** | Phase 7 | The note in Google Docs and a Gmail draft. **All in-scope requirements are met.** | Needs the Google login and document ID |
 | **M4: Operation** | Phase 8 | An unattended weekly run | After M3 |
 
