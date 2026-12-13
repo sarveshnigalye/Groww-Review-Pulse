@@ -2,7 +2,7 @@
 
 > Requirements: [problemStatement.md](problemStatement.md). Design: [architecture.md](architecture.md)
 > Scope: Google Play reviews only. App Store reviews are deferred.
-> Status on 2026-12-13: the code is finished, works with [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), and passes 165 tests. Delivery waits for a Google login and a document ID. Deployment waits for room on the Railway plan and a GitHub repository.
+> Status on 2026-12-13: the code is finished, works with [mcp-server-4](https://github.com/saksham20189575/mcp-server-4), and passes 165 tests. The note for 2026-W50 was added to the Google Doc and sent by email through the MCP server. Deployment waits for room on the Railway plan and a GitHub repository.
 
 ## 1. Plan at a glance
 
@@ -12,16 +12,15 @@
 | [2. Review import](#phase-2-review-import) | A Play Store export loads without duplicates | Done | None |
 | [3. Themes](#phase-3-themes) | Every review has a theme; the top 3 are ranked | Done | Hand labels |
 | [4. Note and validation](#phase-4-note-and-validation) | A dry run prints a compliant note | Done | Your read-through |
-| [5. Delivery through MCP](#phase-5-delivery-through-mcp) | The note can reach Google Docs and Gmail Drafts | Done | Google login |
+| [5. Delivery through MCP](#phase-5-delivery-through-mcp) | The note can reach Google Docs and Gmail | Done | None |
 | [6. Weekly automation](#phase-6-weekly-automation) | The job runs weekly, unattended | Done | Login status, scheduling |
-| [7. Live check and handover](#phase-7-live-check-and-handover) | One real delivery, checked by a person | README done | Document ID, live run |
+| [7. Live check and handover](#phase-7-live-check-and-handover) | One real delivery, checked by a person | Delivered once | Your look at the Doc and email, one draft run |
 | [8. Deployment](#phase-8-deployment) | The weekly job runs on Railway | Done, not yet built on Railway | Railway plan, GitHub repository |
 
 ```mermaid
 flowchart LR
     P1["1. Foundation"] --> P2["2. Import"] --> P3["3. Themes"] --> P4["4. Note"] --> P5["5. Delivery"] --> P6["6. Automation"] --> P7["7. Live check"] --> P8["8. Deployment"]
     K(["Groq key and approved themes"]) -.-> P3
-    G(["Google login, document ID"]) -.-> P7
     R(["Railway plan, GitHub repository"]) -.-> P8
 ```
 
@@ -43,9 +42,9 @@ These need a person, not code. `python -m pulse check` shows which are missing.
 | Approve `config/themes.yaml` | Phase 3 | Done |
 | Hand-label 100 reviews | Phase 3 | Open |
 | **D2:** choose the MCP server | Phase 5 | **Settled:** `mcp-server-4`, replacing the local `MCP Server/` |
-| Create a Google OAuth client and log in: `npm run auth -- --callback-server` in `mcp-server-4/` | Phase 5 | Open. **Until then, every delivery fails.** |
+| Create a Google OAuth client and log in: `npm run auth -- --callback-server` in `mcp-server-4/` | Phase 5 | Done. The login may expire after 7 days (task 6.5). |
 | `PULSE_EMAIL_TO` in `.env` (**D3**) | Phase 7 | Done |
-| `PULSE_DOC_ID` in `.env` | Phase 7 | **Open** |
+| `PULSE_DOC_ID` in `.env` | Phase 7 | Done |
 | Make room on Railway: the free plan has reached its limit | Phase 8 | **Open** |
 | Create an empty GitHub repository `Groww-Review-Pulse` | Phase 8 | **Open** |
 | **D4:** confirm a Play Store-only submission is acceptable | Submission | Open |
@@ -278,9 +277,9 @@ Place it next to this project, at `f:\AI projects\mcp-server-4`. Node.js 26 and 
 | --- | --- | --- |
 | 5.1 | Clone the repository and check out commit `203fa75`, so later changes cannot arrive unnoticed | Done |
 | 5.2 | Run `npm ci`, `npm run build` and `npm test` | Done: 36 tests pass |
-| 5.3 | **Manual:** in Google Cloud, enable the Gmail and Google Docs APIs and create an OAuth client of type "Desktop app". The client made for the local server can be reused if it has this type. | Open |
-| 5.4 | **Manual:** copy `.env.example` to `.env` in the server folder and fill in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the other values. | Open |
-| 5.5 | **Manual:** run `npm run auth -- --callback-server`, open the link it prints, and approve both permissions (`gmail.compose` and `documents`) | Open |
+| 5.3 | **Manual:** in Google Cloud, enable the Gmail and Google Docs APIs and create an OAuth client of type "Desktop app". The client made for the local server can be reused if it has this type. | Done |
+| 5.4 | **Manual:** copy `.env.example` to `.env` in the server folder and fill in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep the other values. | Done |
+| 5.5 | **Manual:** run `npm run auth -- --callback-server`, open the link it prints, and approve both permissions (`gmail.compose` and `documents`) | Done |
 
 ```powershell
 cd "f:\AI projects"
@@ -301,7 +300,7 @@ npm test
 **Exit criteria for 5A**
 
 - [x] The server builds and its own tests pass
-- [ ] `tokens.json` exists in the server folder
+- [x] `tokens.json` exists in the server folder
 
 ### 5B: Adapt the publisher
 
@@ -316,7 +315,7 @@ npm test
 | 5.12 | Run ledger: save the status before and after each write | `pulse/publish.py`, `pulse/store.py` | Done, no change needed |
 | 5.13 | Append the note first, then create the draft with the document link | `pulse/publish.py` | Done |
 | 5.14 | `run` and `resolve` commands; `run --send` to send the email at once | `pulse/__main__.py` | Done |
-| 5.15 | **Manual:** create the pulse document and set `PULSE_DOC_ID` in this project's `.env` | none | Open |
+| 5.15 | **Manual:** create the pulse document and set `PULSE_DOC_ID` in this project's `.env` | none | Done |
 
 New settings for task 5.6:
 
@@ -346,7 +345,7 @@ Error codes for task 5.9:
 **Exit criteria for 5B**
 
 - [x] All project tests pass with the new tool names and replies (165 tests)
-- [ ] `python -m pulse check` says OK for the MCP server, using the real `mcp-server-4`. It needs the client ID in task 5.4 to start.
+- [x] `python -m pulse check` says OK for the MCP server, using the real `mcp-server-4`
 - [x] Running again in the same week changes nothing (tested with a fake server)
 - [x] If the document step fails, the run stops and creates no draft (tested with a fake server)
 - The live checks are in Phase 7.
@@ -399,10 +398,10 @@ No tool can test the Google login without writing something. `check` therefore c
 | # | Task | Status |
 | --- | --- | --- |
 | 7.1 | Write the README: setup, weekly steps, commands, problems and fixes | Done |
-| 7.2 | **Manual:** fill in `.env`, approve the themes, and log in to Google (section 2) | Document ID and login open |
-| 7.3 | Run `python -m pulse check` until every line says OK | Open |
-| 7.4 | Run `python -m pulse run --dry-run` and read the note | Open |
-| 7.5 | Run `python -m pulse run` with a **test document**, or `run --send` to send the email as well | Open |
+| 7.2 | **Manual:** fill in `.env`, approve the themes, and log in to Google (section 2) | Done |
+| 7.3 | Run `python -m pulse check` until every line says OK | Done |
+| 7.4 | Run `python -m pulse run --dry-run` and read the note | Done |
+| 7.5 | Run `python -m pulse run` with a **test document**, or `run --send` to send the email as well | Done with `run --send` on 2026-12-13 |
 | 7.6 | Look at the document and the draft (checks below) | Open |
 | 7.7 | Put the real document in `PULSE_DOC_ID` and share it with its readers | Open |
 | 7.8 | Tick the acceptance checklist in `problemStatement.md` | Partly done |
@@ -416,8 +415,8 @@ No tool can test the Google login without writing something. `check` therefore c
 
 - [ ] The document has exactly one new entry, and Gmail Drafts has exactly one new draft
 - [ ] The draft holds the full note and a working link, special characters display correctly, and nothing was sent
-- [ ] Running `run` again changes nothing
-- [ ] No name or other personal detail appears in the note
+- [x] Running `run` again changes nothing
+- [x] No name or other personal detail appears in the note
 - [ ] Someone else can set up the project using only the README
 - [ ] Every item in the acceptance checklist is ticked
 
@@ -468,7 +467,7 @@ No tool can test the Google login without writing something. `check` therefore c
 | --- | --- | --- | --- |
 | **M1: Data** | Phase 2 | An export loaded and cleaned, with no personal data | Reached |
 | **M2: Insight** | Phase 4 | A complete, validated weekly note | Reached: the note for 2026-W50 |
-| **M3: Delivery** | Phase 7 | The note in Google Docs and a Gmail draft. **All in-scope requirements are met.** | Needs the Google login and document ID |
+| **M3: Delivery** | Phase 7 | The note in Google Docs and a Gmail draft. **All in-scope requirements are met.** | Doc entry and email delivered. A Gmail **draft** is still to be shown. |
 | **M4: Operation** | Phase 8 | An unattended weekly run | After M3 |
 
 ## 4. Main risks

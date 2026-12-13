@@ -93,13 +93,13 @@ Derived from the requirements above.
 - [x] Reviews imported from the Play Store
 - [x] Reviews cover roughly the last 8–12 weeks (20 Sep to 11 Dec 2026)
 - [ ] Only public review exports used
-- [ ] Reviews grouped into at most 5 themes
-- [ ] Note contains the top 3 themes, 3 quotes, and 3 action ideas
-- [ ] Every quote is verbatim and traceable to an imported review
-- [ ] Each action idea is grounded in a theme
-- [ ] Note fits on one page and is ≤250 words
-- [ ] No PII in the note, the email, or any other artifact
-- [ ] Note published to Google Docs through MCP
+- [x] Reviews grouped into at most 5 themes
+- [x] Note contains the top 3 themes, 3 quotes, and 3 action ideas
+- [x] Every quote is verbatim and traceable to an imported review
+- [x] Each action idea is grounded in a theme
+- [x] Note fits on one page and is ≤250 words
+- [x] No PII in the note, the email, or any other artifact
+- [x] Note published to Google Docs through MCP
 - [ ] Gmail draft created through MCP, containing or linking to the note
 
 ## 9. Notes on the Source Brief
